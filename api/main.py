@@ -1,17 +1,19 @@
-from fastapi import FastAPI
-from ClientModel import Client
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, Request
+from .ClientModel import Client
 import mlflow
-
-app = FastAPI()
+import pandas as pd
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    mlflow.set_tracking_uri("sqlite:///mlflow.db")
     model_uri = "models:/Credit_risk_model/latest"
-    try:
-        model = mlflow.sklearn.load_model(model_uri) 
-        print("Modelo cargado exitosamente desde Model Registry")
-    except Exception as e:
-        print("Error al cargar el modelo Credit_risk_model: "{e})
+    app.state.model = mlflow.sklearn.load_model(model_uri) 
+    yield 
+    app.state.model = None
+
+app = FastAPI(lifespan=lifespan)
+
 @app.get("/")
 def read_root():
     return {"program_name": "Credit Score Predictor", 
@@ -21,9 +23,12 @@ def read_root():
 async def health():
     return {"status": "healthy"}
 
-@app.post("/predict"):
-async def predict(client: Client):
+@app.post("/predict")
+async def predict(client: Client, request: Request):
     data = pd.DataFrame([client.model_dump()])
-    y_pred = model.predict_proba(client)
-    return y_pred
+    model = request.app.state.model
+    y_pred = model.predict_proba(data)
+    probabilidad = y_pred[0][1]
+    return {"probabilidad": probabilidad,
+            "riesgo": "alto" if probabilidad > 0.5 else "bajo"}
 

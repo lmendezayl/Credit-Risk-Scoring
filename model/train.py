@@ -41,8 +41,7 @@ def test(X_test, y_test, model):
     # precision pide (binario, binario)
     y_pred_bin = binarize(y_pred, threshold=0.5)[:, 1]
     precision = precision_score(y_test, y_pred_bin)
-    # rocauc pide vector de proba de que ocurra ( P(x=1) )
-    
+    # rocauc pide vector de proba de que ocurra ( P(x=1) ) 
     rc_score = roc_auc_score(y_test, y_pred[:, 1])
     return precision, rc_score
 
@@ -54,7 +53,8 @@ if __name__ == "__main__":
     
     data = extract_data(args.fecha)
     X, y = separate(data)
-    
+
+    mlflow.set_tracking_uri("sqlite:///mlflow.db") 
     mlflow.set_experiment("Default_Scoring")
     
     with mlflow.start_run(run_name=f"RF_Lote_{args.fecha}"):
