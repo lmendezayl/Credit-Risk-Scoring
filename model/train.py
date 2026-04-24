@@ -4,6 +4,7 @@ from sklearn.metrics import precision_score, roc_auc_score
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import binarize
 
+import os
 import mlflow
 import pandas as pd
 import argparse
@@ -54,8 +55,18 @@ if __name__ == "__main__":
     data = extract_data(args.fecha)
     X, y = separate(data)
 
-    mlflow.set_tracking_uri("sqlite:///mlflow.db") 
-    mlflow.set_experiment("Default_Scoring")
+    tracking_uri = f"sqlite:///{os.path.abspath('mlflow.db')}"
+    artifact_location = f"sqlite:///{os.path.abspath('mlruns')}"
+    experiment_name = "Credit_risk_scoring"
+    
+    mlflow.set_tracking_uri(tracking_uri)
+
+    try:
+        mlflow.create_experiment(experiment_name, artifact_location=artifact_location)
+    except mlflow.exceptions.MlflowException:
+        pass
+
+    mlflow.set_experiment(experiment_name)
     
     with mlflow.start_run(run_name=f"RF_Lote_{args.fecha}"):
         X_test, y_test, model = train(X, y, args.seed)
